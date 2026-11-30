@@ -13,5 +13,5 @@ export const MESSAGE = [
 ];
 
 // The puzzle stays locked behind a countdown until this moment:
-// 12:00 AM Pacific on Tuesday, December 1, 2026. PST is UTC−8, so that's 08:00 UTC.
-export const UNLOCK_AT = Date.UTC(2026, 11, 1, 8, 0, 0);
+// 2:00 PM Pacific on Tuesday, December 1, 2026. PST is UTC−8, so that's 22:00 UTC.
+export const UNLOCK_AT = Date.UTC(2026, 11, 1, 22, 0, 0);

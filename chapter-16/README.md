@@ -20,14 +20,14 @@ is a birthday card with a keepsake image they can save.
 
 Everything personal is in **`config.js`**: `NAME`, `FROM`, `MESSAGE`, `UNLOCK_AT`.
 
-## The midnight lock
+## The lock
 
-Before `UNLOCK_AT` (12:00 AM Pacific, Dec 1 2026), the page shows a countdown.
-It unlocks by itself at midnight, even if the tab is already open. The lock uses
+Before `UNLOCK_AT` (2:00 PM Pacific, Dec 1 2026), the page shows a countdown.
+It unlocks by itself at 2:00 PM, even if the tab is already open. The lock uses
 the phone's own clock, so it keeps out someone who opens the link early. It
 won't stop someone who reads the source code.
 
-## Testing before midnight
+## Testing before it opens
 
 | URL ending | What it does |
 |---|---|
@@ -53,7 +53,7 @@ Then open <http://127.0.0.1:8777/chapter-16/?preview>.
 
 ```
 config.js     the name, message and unlock time
-main.js       the midnight lock, saved progress, screens between puzzles
+main.js       the countdown lock, saved progress, screens between puzzles
 art.js        every drawing, as SVG (original art, nothing copied)
 audio.js      every sound, synthesised in the browser (no audio files)
 fx.js         confetti, screen shake, sound-effect text, haptics

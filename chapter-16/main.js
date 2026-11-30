@@ -88,7 +88,7 @@ export function show(screen) {
 }
 ctx.show = show;
 
-// ── The midnight gate ─────────────────────────────────────────────────────
+// ── The gate ──────────────────────────────────────────────────────────────
 async function gate() {
   if (preview || Date.now() >= UNLOCK_AT) return;
   setHud(false);
@@ -103,8 +103,8 @@ async function gate() {
     h('p.gate-for', {}, `for ${NAME}`),
     h('p.gate-label', {}, 'opens in'),
     parts,
-    h('p.gate-when', {}, `Dec 1 · 12:00 AM Pacific`),
-    new Date(UNLOCK_AT).getHours() || new Date(UNLOCK_AT).getMinutes() ? h('p.gate-local', {}, `(${unlockLocal} your time)`) : null,
+    h('p.gate-when', {}, `Dec 1 · 2:00 PM Pacific`),
+    new Date(UNLOCK_AT).getTimezoneOffset() !== 480 ? h('p.gate-local', {}, `(${unlockLocal} your time)`) : null,
   );
   show(screen);
 
@@ -132,7 +132,7 @@ async function gate() {
     tick();
   });
 
-  // It's midnight.
+  // It's time.
   screen.classList.add('open');
   parts.replaceChildren(h('span.now', {}, "IT'S TIME."));
   sfx('!!', { x: 50, y: 30, size: 120, color: 'var(--orange)', ms: 1200 });

@@ -38,7 +38,7 @@ export async function run(ctx) {
     h('div.cover-head', {}, h('h1.title', {}, 'CHAPTER ', h('span', {}, '16')), h('p.byline', {}, 'a birthday manga for ', h('b', {}, NAME))),
     stageEl,
     prompt,
-    h('p.cover-hint', {}, 'Sound on. (It\'s midnight, so maybe headphones.)'),
+    h('p.cover-hint', {}, 'Sound on. (Headphones if you\'re somewhere quiet.)'),
   );
   ctx.show(screen);
 
