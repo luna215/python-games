@@ -1,4 +1,4 @@
-// House Rules: entry point. Registers scenes, runs the loop, handles pause and mute.
+// Channel 0: entry point. Registers scenes, runs the loop, handles pause and mute.
 //
 // Test shortcuts (add to the URL):
 //   ?scene=room               the bedroom          ?scene=room&ending    the ending

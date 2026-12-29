@@ -1,4 +1,4 @@
-# House Rules
+# Channel 0
 
 A first-person pixel-art horror game. Luna wishes her house had no rules. Something on the TV is happy to oblige and pulls her into Channel Zero. To get home she has to explore the channels and put three things together:
 

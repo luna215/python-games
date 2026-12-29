@@ -149,10 +149,10 @@ export default function titleScene(): Scene {
 
     const glitch = t % 200 < 7;
     if (glitch) {
-      text('HOUSE RULES', W / 2 + 3, 26, '#ff4fd8', { s: 4, align: 'center' });
-      text('HOUSE RULES', W / 2 - 3, 26, '#5ef2ff', { s: 4, align: 'center' });
+      text('CHANNEL 0', W / 2 + 3, 26, '#ff4fd8', { s: 4, align: 'center' });
+      text('CHANNEL 0', W / 2 - 3, 26, '#5ef2ff', { s: 4, align: 'center' });
     }
-    text('HOUSE RULES', W / 2, 26, '#f3e9d2', {
+    text('CHANNEL 0', W / 2, 26, '#f3e9d2', {
       s: 4,
       align: 'center',
       outline: INK,
