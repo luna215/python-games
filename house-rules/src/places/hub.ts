@@ -6,15 +6,9 @@ import { setStatic, sfx } from '../core/audio';
 import { clamp, rand } from '../core/engine';
 import { staticRect } from '../core/gfx';
 import type { LevelId } from '../game/state';
-import {
-  createHostScreen,
-  createPortalTV,
-  createRemy,
-  gridTexture,
-  staticMaterial,
-  tickStatic,
-} from '../world/actors';
+import { createHostScreen, createPortalTV, createRemy, tickStatic } from '../world/actors';
 import { World, glowSprite, glowing, labelTexture, lambert } from '../world/build';
+import { barsMaterial, dressHub, floorMaterial, stackedTV } from './hub-dressing';
 import type { Place, PlaceDef, PlaceHost } from './types';
 
 const HALF = 12;
@@ -28,14 +22,30 @@ function create(host: PlaceHost): Place {
   const world = new World(0x05040c, 16, 52);
   const { scene } = world;
 
-  scene.add(new THREE.AmbientLight(0x7a86c8, 3.6));
-  const center = new THREE.PointLight(0xaab4ff, 160, 50, 1.2);
+  scene.add(new THREE.AmbientLight(0x7a86c8, 2.6));
+  const center = new THREE.PointLight(0xaab4ff, 70, 50, 1.2);
   center.position.set(0, 6, 0);
   scene.add(center);
 
-  world.plane(0, 0, 0, HALF * 2, HALF * 2, new THREE.MeshBasicMaterial({ map: gridTexture() }));
+  world.plane(0, 0, 0, HALF * 2, HALF * 2, floorMaterial());
+  scene.userData['look'] = {
+    exposure: 1,
+    shadow: 0x02000a,
+    light: 0xf4f0ff,
+    saturation: 1.12,
+    bloom: 0.5,
+  };
+  const overheadSpot = new THREE.SpotLight(0xc8ccff, 70, 22, 0.95, 0.8, 1.1);
+  overheadSpot.position.set(0, 8.6, -0.5);
+  overheadSpot.target.position.set(0, 0, 0.5);
+  overheadSpot.castShadow = true;
+  overheadSpot.shadow.mapSize.set(1024, 1024);
+  overheadSpot.shadow.bias = -0.002;
+  overheadSpot.shadow.normalBias = 0.03;
+  scene.add(overheadSpot, overheadSpot.target);
+  dressHub(world, HALF, TV_Z);
   world.plane(0, 9, 0, HALF * 2, HALF * 2, glowing('#06050e'), 'down');
-  world.walls(HALF, HALF, 9, lambert('#1a1438'));
+  world.walls(HALF, HALF, 9, barsMaterial());
 
   // dead TVs stacked into pillars
   for (const [px, pz] of [
@@ -45,26 +55,16 @@ function create(host: PlaceHost): Place {
     [8, -3],
   ] as const) {
     for (let i = 0; i < 6; i++) {
-      const tv = world.box({
-        x: px + (i % 2) * 0.1,
-        y: i * 1.3,
-        z: pz,
-        w: 1.4,
-        h: 1.3,
-        d: 1.2,
-        material: staticMaterial(0x4a4a66),
-        solid: false,
-      });
-      tv.rotation.y = i * 0.12;
+      const tv = stackedTV(i % 2 ? 0x55557a : 0x3e3e60);
+      tv.position.set(px + (i % 2) * 0.1, i * 1.3 + 0.65, pz);
+      // turned to face the chair, more or less
+      tv.rotation.y = Math.atan2(-px, 1 - pz) + (i % 3) * 0.16 - 0.16;
+      scene.add(tv);
     }
     world.box({ x: px, z: pz, w: 1.4, h: 7.8, d: 1.2, material: lambert('#000') }).visible = false;
   }
 
   // a living room that does not belong here
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(3.2, 20), lambert('#3a1a2c'));
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.02, 1);
-  scene.add(rug);
   const fabric = lambert('#7a2a3c');
   world.box({ x: 0, z: 2.4, w: 1.1, h: 0.5, d: 1.0, material: fabric });
   world.box({ x: 0, z: 2.9, y: 0.5, w: 1.1, h: 0.7, d: 0.2, material: fabric });
@@ -216,7 +216,7 @@ function create(host: PlaceHost): Place {
     remy.position.x += (wantX - remy.position.x) * 0.04;
     remy.position.z += (wantZ - remy.position.z) * 0.04;
     remy.position.y = clamp(1.7 + Math.sin(host.t * 0.05) * 0.1, 0, 3);
-    center.intensity = 160 + Math.sin(host.t * 0.07) * 8;
+    center.intensity = 70 + Math.sin(host.t * 0.07) * 4;
   }
 
   return {

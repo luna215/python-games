@@ -1,6 +1,6 @@
 // Drawing helpers: pixel shapes, ordered dithering, TV static, dithered darkness, particles.
 
-import { createLayer, ctx, H, W, type Ctx, type Layer } from './engine';
+import { createLayer, ctx, H, RES, W, type Ctx, type Layer } from './engine';
 
 export const INK = '#140f1c';
 export const BAYER: readonly number[] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -107,6 +107,16 @@ export function drect(
   g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
+/** A smooth see-through wash of colour, for tinting the 3D rooms. */
+export function wash(g: Ctx, color: string, amount: number): void {
+  if (amount <= 0) return;
+  g.save();
+  g.globalAlpha = Math.min(1, amount);
+  g.fillStyle = color;
+  g.fillRect(0, 0, W, H);
+  g.restore();
+}
+
 /** Vertical dithered gradient between two colours. */
 export function dgrad(
   g: Ctx,
@@ -125,7 +135,7 @@ export function dgrad(
 export function fade(amount: number, color = '#000'): void {
   if (amount <= 0) return;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(RES, 0, 0, RES, 0, 0);
   drect(ctx, 0, 0, W, H, color, amount);
   ctx.restore();
 }

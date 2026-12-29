@@ -20,6 +20,7 @@ import {
   type ControlMode,
 } from './core/engine';
 import { text } from './core/font';
+import { isHighQuality, toggleQuality } from './world/quality';
 import { INK, fade, rect, tickNoise } from './core/gfx';
 import worldScene from './world/runner';
 import boss from './scenes/boss';
@@ -127,6 +128,7 @@ function pauseItems(): PauseItem[] {
       },
     })),
     { label: `Sound: ${isMuted() ? 'Off' : 'On'}`, run: () => void toggleMute() },
+    { label: `Graphics: ${isHighQuality() ? 'High' : 'Low'}`, run: toggleQuality },
     {
       label: 'Quit to title',
       run: () => {

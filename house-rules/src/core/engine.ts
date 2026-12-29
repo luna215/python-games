@@ -1,8 +1,10 @@
-// Core: the 480×270 screen, scaling, input (keyboard + touch), the 60 Hz loop and math helpers.
+// Core: the 480×270 screen (backed by twice as many pixels for the 3D rooms), scaling, input (keyboard + touch), the 60 Hz loop and math helpers.
 
 export const W = 480;
 export const H = 270;
 export const T = 16; // tile size
+/** Real canvas pixels per game pixel. 2D drawing stays in game pixels; 3D uses all of them. */
+export const RES = 2;
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -37,9 +39,12 @@ export function createLayer(w: number, h: number): Layer {
 }
 
 export const canvas = requireElement('screen', HTMLCanvasElement);
+canvas.width = W * RES;
+canvas.height = H * RES;
 const screenContext = canvas.getContext('2d');
 if (!screenContext) throw new Error('2D canvas is not available');
 export const ctx: Ctx = screenContext;
+ctx.setTransform(RES, 0, 0, RES, 0, 0);
 ctx.imageSmoothingEnabled = false;
 
 const crt = requireElement('crt', HTMLDivElement);
@@ -54,6 +59,8 @@ function fit(): void {
     el.style.width = `${Math.floor(W * k)}px`;
     el.style.height = `${Math.floor(H * k)}px`;
   }
+  // Shrinking with hard pixels shimmers, so smooth it when the screen has fewer pixels than we do.
+  canvas.style.imageRendering = k * devicePixelRatio < RES ? 'auto' : 'pixelated';
   crt.style.setProperty('--px', `${k}px`);
 }
 addEventListener('resize', fit);

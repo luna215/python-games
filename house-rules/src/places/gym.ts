@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { hush, setDread, sfx } from '../core/audio';
-import { H, W, clamp, input, irand, rand, type Ctx } from '../core/engine';
-import { drect, rect } from '../core/gfx';
+import { W, clamp, input, irand, rand, type Ctx } from '../core/engine';
+import { rect, wash } from '../core/gfx';
 import {
   createBall,
   createPortalTV,
@@ -13,7 +13,9 @@ import {
   tickStatic,
   type Spectator,
 } from '../world/actors';
-import { World, glowSprite, glowing, lambert, makeTexture, textured } from '../world/build';
+import { World, glowSprite, glowing, lambert, makeTexture } from '../world/build';
+import { cinderBlock, court, furnitureWood, metal } from '../world/textures';
+import { dressGym } from './gym-dressing';
 import type { Place, PlaceDef, PlaceHost } from './types';
 
 type Lights = 'on' | 'flicker' | 'off';
@@ -37,47 +39,38 @@ interface Walker {
   z: number;
 }
 
-function courtTexture(): THREE.CanvasTexture {
-  return makeTexture(256, 128, (g, w, h) => {
-    g.fillStyle = '#a8763a';
-    g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 4) {
-      g.fillStyle = x % 8 === 0 ? '#b8823f' : '#9a6a32';
-      g.fillRect(x, 0, 1, h);
-    }
-    g.strokeStyle = '#e8e4d8';
-    g.lineWidth = 1;
-    g.strokeRect(6.5, 6.5, w - 13, h - 13);
-    g.beginPath();
-    g.moveTo(w / 2, 6);
-    g.lineTo(w / 2, h - 6);
-    g.stroke();
-    g.beginPath();
-    g.arc(w / 2, h / 2, 14, 0, Math.PI * 2);
-    g.stroke();
-    for (const side of [0, 1]) {
-      const x = side === 0 ? 6 : w - 6 - 38;
-      g.strokeRect(x + 0.5, h / 2 - 12.5, 38, 24);
-    }
-  });
-}
-
 function create(host: PlaceHost): Place {
   const world = new World(0x020308, 8, 28);
   const { scene } = world;
   const { player } = host;
 
-  const ambient = new THREE.AmbientLight(0x8890a8, 2.2);
+  const ambient = new THREE.AmbientLight(0x8890a8, 1.6);
   scene.add(ambient);
-  const overhead = new THREE.PointLight(0xfff0c8, 110, 30, 1.2);
+  const overhead = new THREE.PointLight(0xfff0c8, 46, 30, 1.2);
   overhead.position.set(0, 6, 0);
   scene.add(overhead);
   const lamp = new THREE.PointLight(0xffe0b0, 0, 8, 1.5);
   scene.add(lamp);
+  const flood = new THREE.SpotLight(0xfff0c8, 55, 22, 1.25, 0.7, 1.1);
+  flood.position.set(0, 6.6, -1.5);
+  flood.target.position.set(0, 0, 0);
+  flood.castShadow = true;
+  flood.shadow.mapSize.set(1024, 1024);
+  flood.shadow.bias = -0.002;
+  flood.shadow.normalBias = 0.03;
+  scene.add(flood, flood.target);
+  scene.userData['look'] = {
+    exposure: 0.9,
+    shadow: 0x000004,
+    light: 0xfaf4ff,
+    saturation: 1.05,
+    bloom: 0.28,
+  };
 
-  world.plane(0, 0, 0, HALF_X * 2, HALF_Z * 2, textured(courtTexture()));
+  world.plane(0, 0, 0, HALF_X * 2, HALF_Z * 2, court());
   world.plane(0, 7.5, 0, HALF_X * 2, HALF_Z * 2, glowing('#020204'), 'down');
-  world.walls(HALF_X, HALF_Z, 7.5, lambert('#2e3a38'));
+  world.walls(HALF_X, HALF_Z, 7.5, cinderBlock('#566a64'));
+  dressGym(world, HALF_X, HALF_Z);
 
   const fixtureOn = glowing('#fff2c8');
   const fixtureOff = glowing('#1a1a20');
@@ -89,15 +82,9 @@ function create(host: PlaceHost): Place {
       );
     }
   }
-  for (const x of [-8, -2.7, 2.7, 8]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.2), glowing('#0a1426'));
-    pane.position.set(x, 5.6, -HALF_Z + 0.02);
-    scene.add(pane);
-  }
-
   // hoops
   for (const side of [-1, 1]) {
-    world.box({ x: side * 12.7, z: 0, w: 0.15, h: 3.1, d: 0.15, material: lambert('#4a4a52') });
+    world.box({ x: side * 12.7, z: 0, w: 0.15, h: 3.1, d: 0.15, material: metal('#5a5a66') });
     world.box({
       x: side * 12.45,
       y: 2.55,
@@ -115,7 +102,7 @@ function create(host: PlaceHost): Place {
   }
 
   // bleachers, empty
-  const wood = lambert('#5a3a22');
+  const wood = furnitureWood(0x805840);
   for (let i = 0; i < 5; i++) {
     const front = 4.6 + 0.75 * i;
     const h = 0.4 * (i + 1);
@@ -201,8 +188,9 @@ function create(host: PlaceHost): Place {
 
   function applyLights(): void {
     const on = lit();
-    ambient.intensity = on ? 2.2 : 0.12;
-    overhead.intensity = on ? 110 : 0;
+    ambient.intensity = on ? 1.6 : 0.12;
+    overhead.intensity = on ? 46 : 0;
+    flood.intensity = on ? 55 : 0;
     lamp.intensity = on ? 0 : 14;
     for (const f of fixtures) f.material = on ? fixtureOn : fixtureOff;
     if (scene.fog instanceof THREE.Fog) {
@@ -385,8 +373,8 @@ function create(host: PlaceHost): Place {
   }
 
   function drawOverlay(g: Ctx): void {
-    if (!lit()) drect(g, 0, 0, W, H, '#000008', chase ? 0.1 : 0.2);
-    if (chase) drect(g, 0, 0, W, H, '#3a0000', 0.1 + Math.sin(host.t * 0.12) * 0.04);
+    if (!lit()) wash(g, '#000008', chase ? 0.1 : 0.2);
+    if (chase) wash(g, '#3a0000', 0.12 + Math.sin(host.t * 0.12) * 0.05);
     if (cutting > 0) {
       const k = cutting / CUT_FRAMES;
       rect(g, W / 2 - 31, 184, 62, 7, '#140f1c');

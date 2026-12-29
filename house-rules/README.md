@@ -8,7 +8,7 @@ A first-person pixel-art horror game. Luna wishes her house had no rules. Someth
 
 Each channel is one room, and every one has a TV that leads back to Channel Zero. Channel Zero is a hub you walk around freely: walk into a TV to tune in.
 
-Everything is drawn and synthesized in code: no image or audio files. 3D is Three.js, rendered at 480×270 and dithered to keep the pixels chunky. The title, bedroom and Host fight are 2D.
+Everything is drawn and synthesized in code: no image or audio files. 3D is Three.js, rendered at 960×540 with shadows, bloom and a fine dither; the HUD and text stay on the chunky 480×270 grid. If it runs slowly, choose **Graphics: Low** in the pause menu (half the pixels, no shadows or bloom). The title, bedroom and Host fight are 2D.
 
 ## Run
 
@@ -38,7 +38,7 @@ On a phone, hold the device sideways. A portrait view shows a rotate prompt. The
 ## Layout
 
 - `src/core`: canvas engine, keyboard, mouse and touch input, drawing helpers, bitmap font, Web Audio synth
-- `src/world`: the first-person body and collisions, the 3D renderer and dithering, room-building parts, the actors, and the runner shared by every 3D place
-- `src/places`: Channel Zero, the kitchen and the gym
+- `src/world`: the first-person body and collisions, the 3D renderer and post-processing, textures and scenery, room-building parts, the actors, and the runner shared by every 3D place
+- `src/places`: Channel Zero, the kitchen and the gym. Each `-dressing` file is looks only, with nothing to bump into
 - `src/game`: state and scenes, 2D sprites and HUD, dialogue script
 - `src/scenes`: title, intro, bedroom and the Host fight

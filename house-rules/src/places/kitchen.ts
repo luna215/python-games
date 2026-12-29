@@ -13,17 +13,29 @@ import * as THREE from 'three';
 import { hush, setDread, sfx } from '../core/audio';
 import { H, W, clamp, createLayer, irand, type Ctx } from '../core/engine';
 import { text } from '../core/font';
-import { drect, rect, staticRect } from '../core/gfx';
+import { rect, staticRect, wash } from '../core/gfx';
 import {
   createItem,
+  createKey,
   createPortalTV,
   createSpectator,
   createWoman,
   staticMaterial,
   tickStatic,
 } from '../world/actors';
-import { World, glowSprite, glowing, grain, lambert, makeTexture, textured } from '../world/build';
+import { World, glowSprite, glowing, lambert, makeTexture } from '../world/build';
+import {
+  concrete,
+  crate,
+  fabric,
+  fitPlane,
+  foam,
+  furnitureWood,
+  planks as plankWall,
+} from '../world/textures';
+import { tiles, wallpaper } from '../world/textures';
 import { lineBlocked, type Aabb } from '../world/physics';
+import { chair, dressKitchen, studioCamera } from './kitchen-dressing';
 import type { Place, PlaceDef, PlaceHost } from './types';
 
 type Mood = 'washing' | 'listening' | 'watching' | 'away';
@@ -137,14 +149,41 @@ function create(host: PlaceHost): Place {
   const { scene } = world;
   const { player } = host;
 
-  scene.add(new THREE.AmbientLight(0x5a4a68, 2.8));
-  const keyLight = new THREE.PointLight(0xffe0a8, 95, 26, 1.3);
+  scene.add(new THREE.AmbientLight(0x5a4a68, 2.3));
+  scene.userData['look'] = {
+    exposure: 0.98,
+    shadow: 0x000003,
+    light: 0xfff4e4,
+    saturation: 1.08,
+    bloom: 0.28,
+  };
+  const spot = (
+    x: number,
+    z: number,
+    tz: number,
+    color: number,
+    power: number,
+    angle: number,
+  ): THREE.SpotLight => {
+    const light = new THREE.SpotLight(color, power, 24, angle, 0.65, 1.2);
+    light.position.set(x, 6.3, z);
+    light.target.position.set(x, 0, tz);
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    light.shadow.bias = -0.002;
+    light.shadow.normalBias = 0.03;
+    scene.add(light, light.target);
+    return light;
+  };
+  const setSpot = spot(0, -9, -16, 0xffe4b4, 46, 1.05);
+  spot(10.4, -7.4, -9.8, 0xffc890, 24, 0.72);
+  const keyLight = new THREE.PointLight(0xffe0a8, 30, 26, 1.3);
   keyLight.position.set(0, 6, -14);
   scene.add(keyLight);
-  const sideLight = new THREE.PointLight(0xffd8a0, 40, 16, 1.3);
+  const sideLight = new THREE.PointLight(0xffd8a0, 22, 16, 1.3);
   sideLight.position.set(-7, 3.5, -10);
   scene.add(sideLight);
-  const diningLight = new THREE.PointLight(0xffc890, 55, 14, 1.3);
+  const diningLight = new THREE.PointLight(0xffc890, 24, 14, 1.3);
   diningLight.position.set(11.5, 4, -9.5);
   scene.add(diningLight);
   const closetLight = new THREE.PointLight(0xffe0b0, 26, 8, 1.4);
@@ -158,13 +197,9 @@ function create(host: PlaceHost): Place {
   scene.add(alarm);
 
   // the studio floor, ceiling and walls
-  const floorTexture = makeTexture(32, 32, grain('#1c1b20', ['#25242a', '#141318'], 11, 0.3), {
-    x: 10,
-    y: 12,
-  });
-  world.plane(0, 0, 0, HALF_X * 2, HALF_Z * 2, textured(floorTexture));
+  world.plane(0, 0, 0, HALF_X * 2, HALF_Z * 2, fitPlane(concrete(), HALF_X * 2, HALF_Z * 2));
   world.plane(0, 8, 0, HALF_X * 2, HALF_Z * 2, glowing('#030204'), 'down');
-  world.walls(HALF_X, HALF_Z, 8, lambert('#09080b'));
+  world.walls(HALF_X, HALF_Z, 8, foam());
   const tape = lambert('#5a5a6a');
   for (const [x, z, w, d] of [
     [-3, 8, 0.08, 6],
@@ -179,90 +214,13 @@ function create(host: PlaceHost): Place {
   ] as const) {
     world.box({ x, z, w, h: 0.02, d, material: tape, solid: false });
   }
-  const cable = lambert('#0c0c10');
-  for (const [x, z, w, d] of [
-    [-4, 5, 0.12, 22],
-    [-4, -6, 9, 0.12],
-    [5, 6, 0.12, 14],
-    [7, -1, 3.4, 0.12],
-    [-9, 10, 5, 0.12],
-  ] as const) {
-    world.box({ x, z, w, h: 0.05, d, material: cable, solid: false });
-  }
-
-  // lighting rig: bars across the ceiling, with lamps pointing down at the sets
-  for (const x of [-12, -8, -4, 0, 4, 8, 12]) {
-    world.box({
-      x,
-      y: 7.4,
-      z: 0,
-      w: 0.2,
-      h: 0.2,
-      d: 38,
-      material: lambert('#15141a'),
-      solid: false,
-    });
-  }
-  for (const z of [-16, -10, -4, 2, 8, 14]) {
-    world.box({
-      x: 0,
-      y: 7.2,
-      z,
-      w: 30,
-      h: 0.14,
-      d: 0.2,
-      material: lambert('#15141a'),
-      solid: false,
-    });
-  }
-  for (const [x, z] of [
-    [-6, -16],
-    [-2, -16],
-    [2, -16],
-    [6, -16],
-    [-4, -10],
-    [4, -10],
-    [11, -10],
-    [-12, -9],
-    [-3, 12],
-  ] as const) {
-    const lamp = world.box({
-      x,
-      y: 6.5,
-      z,
-      w: 0.5,
-      h: 0.5,
-      d: 0.5,
-      material: glowing('#ffe9b8'),
-      solid: false,
-    });
-    lamp.rotation.x = 0.3;
-    const halo = glowSprite('#ffe9b8', 1.6);
-    halo.position.set(x, 6.3, z);
-    scene.add(halo);
-  }
+  dressKitchen(world);
 
   // ── the kitchen set ──
-  const wallTexture = makeTexture(32, 32, grain('#b9a266', ['#c7b274', '#a89258'], 3, 0.22), {
-    x: 5,
-    y: 1,
-  });
-  const wallPaper = textured(wallTexture);
+  const wallPaper = wallpaper();
   world.box({ x: 0, z: -18.65, w: 15.2, h: 3.8, d: 0.3, material: wallPaper });
   world.box({ x: -7.5, z: -15.6, w: 0.3, h: 3.8, d: 6.4, material: wallPaper });
   world.box({ x: 7.5, z: -15.6, w: 0.3, h: 3.8, d: 6.4, material: wallPaper });
-  const tileTexture = makeTexture(
-    16,
-    16,
-    (g) => {
-      g.fillStyle = '#cfd6cf';
-      g.fillRect(0, 0, 16, 16);
-      g.fillStyle = '#8a948a';
-      g.fillRect(0, 0, 16, 1);
-      g.fillRect(0, 0, 1, 16);
-    },
-    { x: 14, y: 1 },
-  );
   world.box({
     x: 0,
     y: 0.9,
@@ -270,12 +228,20 @@ function create(host: PlaceHost): Place {
     w: 14.8,
     h: 0.9,
     d: 0.06,
-    material: textured(tileTexture),
+    material: tiles('#c4ccc4', '#6a726a', 0.22),
     solid: false,
   });
-  const cabinet = lambert('#6b4a2c');
-  const top = lambert('#d8d0c0');
-  world.box({ x: STOVE.x, z: -18.1, w: 1.4, h: 0.95, d: 0.9, material: lambert('#2a2a30') });
+  const cabinet = furnitureWood(0x8a6450);
+  const top = tiles('#cac4b4', '#8a8478', 0.6, undefined, 90);
+  world.box({
+    x: STOVE.x,
+    z: -18.1,
+    w: 1.4,
+    h: 0.95,
+    d: 0.9,
+    material: lambert('#2a2a30'),
+    bevel: 0.03,
+  });
   for (const b of [0.18, -0.18]) {
     world.box({
       x: STOVE.x + b * 2,
@@ -322,8 +288,16 @@ function create(host: PlaceHost): Place {
   scene.add(window);
 
   // fridge, with crates to climb up to the top of it
-  world.box({ x: 6.5, z: -18.1, w: 1.0, h: 2.4, d: 0.8, material: lambert('#e8e4dc') });
-  const wood = lambert('#8a6a3c');
+  world.box({
+    x: 6.5,
+    z: -18.1,
+    w: 1.0,
+    h: 2.4,
+    d: 0.8,
+    material: lambert('#dcd8d0'),
+    bevel: 0.07,
+  });
+  const wood = crate();
   world.box({ x: 3.4, z: -18.0, w: 0.8, h: 0.5, d: 0.8, material: wood });
   world.box({ x: 4.3, z: -18.0, w: 0.8, h: 1.1, d: 0.8, material: wood });
   world.box({ x: 5.2, z: -18.0, w: 0.8, h: 1.7, d: 0.8, material: wood });
@@ -349,7 +323,14 @@ function create(host: PlaceHost): Place {
   });
 
   // the counter where the dish is made
-  world.box({ x: ISLAND.x, z: ISLAND.z, w: 3.4, h: 0.95, d: 1.2, material: lambert('#8a6a42') });
+  world.box({
+    x: ISLAND.x,
+    z: ISLAND.z,
+    w: 3.4,
+    h: 0.95,
+    d: 1.2,
+    material: furnitureWood(0x9a7458),
+  });
   world.box({
     x: ISLAND.x,
     y: 0.95,
@@ -357,7 +338,7 @@ function create(host: PlaceHost): Place {
     w: 3.5,
     h: 0.06,
     d: 1.3,
-    material: lambert('#c9b48a'),
+    material: furnitureWood(0xe0c8a0),
     solid: false,
   });
 
@@ -385,20 +366,26 @@ function create(host: PlaceHost): Place {
   });
 
   // ── the dining set ──
-  const clothTexture = makeTexture(
-    8,
-    8,
-    (g) => {
-      g.fillStyle = '#d8d0c0';
-      g.fillRect(0, 0, 8, 8);
-      g.fillStyle = '#b8483a';
-      g.fillRect(0, 0, 8, 1);
-      g.fillRect(0, 0, 1, 8);
-    },
-    { x: 3, y: 8 },
-  );
-  world.box({ x: 11.5, z: -9.5, w: 1.5, h: 0.85, d: 4.4, material: textured(clothTexture) });
-  const chairs = lambert('#5a3a24');
+  world.box({
+    x: 11.5,
+    z: -9.5,
+    w: 1.5,
+    h: 0.85,
+    d: 4.4,
+    material: fabric('#c4bcac', 0.5),
+    bevel: 0.06,
+  });
+  const runner = fabric('#8a3028', 0.4);
+  world.box({
+    x: 11.5,
+    y: 0.84,
+    z: -9.5,
+    w: 0.5,
+    h: 0.015,
+    d: 4.44,
+    material: runner,
+    solid: false,
+  });
   for (const [cx, cz, back] of [
     [10.2, -11.2, -1],
     [10.2, -9.5, -1],
@@ -408,40 +395,8 @@ function create(host: PlaceHost): Place {
     [12.8, -7.8, 1],
     [11.5, -12.6, 0],
   ] as const) {
-    world.box({ x: cx, z: cz, w: 0.5, h: 0.45, d: 0.5, material: chairs });
-    if (back !== 0)
-      world.box({
-        x: cx + back * 0.22,
-        y: 0.45,
-        z: cz,
-        w: 0.06,
-        h: 0.55,
-        d: 0.5,
-        material: chairs,
-        solid: false,
-      });
-    else
-      world.box({
-        x: cx,
-        y: 0.45,
-        z: cz - 0.22,
-        w: 0.5,
-        h: 0.55,
-        d: 0.06,
-        material: chairs,
-        solid: false,
-      });
-  }
-  const plate = lambert('#e8e4dc');
-  for (const [px, pz] of [
-    [10.85, -11.2],
-    [10.85, -9.5],
-    [10.85, -7.8],
-    [12.15, -11.2],
-    [12.15, -9.5],
-    [12.15, -7.8],
-  ] as const) {
-    world.box({ x: px, y: 0.85, z: pz, w: 0.36, h: 0.03, d: 0.36, material: plate, solid: false });
+    world.box({ x: cx, z: cz, w: 0.5, h: 0.45, d: 0.5, material: lambert('#000') }).visible = false;
+    chair(scene, cx, cz, back);
   }
   const card = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.14),
@@ -463,21 +418,27 @@ function create(host: PlaceHost): Place {
   dinnerFlat.position.set(14.82, 2.2, -9.5);
   dinnerFlat.rotation.y = -Math.PI / 2;
   scene.add(dinnerFlat);
-  const keyMesh = createItem('knife');
-  keyMesh.scale.setScalar(0.6);
+  const keyMesh = createKey();
   keyMesh.rotation.z = Math.PI / 2;
   keyMesh.position.set(10.85, 0.98, -9.5);
   scene.add(keyMesh);
 
   // ── the prop room, locked, with a hanger and a fuse the hanger can reach ──
-  const planks = lambert('#3a2c22');
+  const planks = plankWall(0xb89884);
   world.box({ x: -12.1, z: -12.15, w: 5.5, h: 3.6, d: 0.3, material: planks });
   world.box({ x: -12.1, z: -5.85, w: 5.5, h: 3.6, d: 0.3, material: planks });
   world.box({ x: -14.85, z: -9, w: 0.3, h: 3.6, d: 6.3, material: planks });
   world.box({ x: -9.5, z: -10.875, w: 0.3, h: 3.6, d: 2.55, material: planks });
   world.box({ x: -9.5, z: -7.125, w: 0.3, h: 3.6, d: 2.55, material: planks });
   world.box({ x: -12.1, y: 3.6, z: -9, w: 5.8, h: 0.2, d: 6.6, material: planks, solid: false });
-  const door = world.box({ x: -9.5, z: -9, w: 0.2, h: 2.6, d: 1.2, material: lambert('#4a2a1c') });
+  const door = world.box({
+    x: -9.5,
+    z: -9,
+    w: 0.2,
+    h: 2.6,
+    d: 1.2,
+    material: furnitureWood(0x8a5040),
+  });
   const doorBlock = world.lastBox();
   world.box({
     x: -12.1,
@@ -489,8 +450,8 @@ function create(host: PlaceHost): Place {
     material: lambert('#222'),
     solid: false,
   });
-  world.box({ x: -14.4, z: -10.4, w: 0.8, h: 2.0, d: 1.4, material: lambert('#5a4a3a') });
-  world.box({ x: -14.4, z: -7.6, w: 0.8, h: 1.0, d: 2.2, material: lambert('#5a4a3a') });
+  world.box({ x: -14.4, z: -10.4, w: 0.8, h: 2.0, d: 1.4, material: furnitureWood(0x7a6050) });
+  world.box({ x: -14.4, z: -7.6, w: 0.8, h: 1.0, d: 2.2, material: furnitureWood(0x7a6050) });
   world.box({ x: -12.8, z: -10.4, w: 0.8, h: 0.9, d: 0.8, material: wood });
   const dummy = createSpectator();
   dummy.group.position.set(-13.0, 0, -6.8);
@@ -499,23 +460,23 @@ function create(host: PlaceHost): Place {
   world.box({ x: -13.0, z: -6.8, w: 0.6, h: 1.9, d: 0.5, material: lambert('#000') }).visible =
     false;
   const lockSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.6, 0.3),
+    new THREE.PlaneGeometry(0.9, 0.3),
     new THREE.MeshBasicMaterial({
-      map: makeTexture(24, 12, (g) => {
+      map: makeTexture(42, 14, (g) => {
         g.fillStyle = '#2a0808';
-        g.fillRect(0, 0, 24, 12);
-        text('LOCKED', 12, 2, '#ff5a4a', { g, align: 'center' });
+        g.fillRect(0, 0, 42, 14);
+        text('LOCKED', 21, 3, '#ff5a4a', { g, align: 'center' });
       }),
     }),
   );
-  lockSign.position.set(-9.38, 1.9, -9);
+  lockSign.position.set(-9.33, 1.9, -9);
   lockSign.rotation.y = Math.PI / 2;
   scene.add(lockSign);
 
   // ── the audience, in the dark, who do not blink ──
   for (const side of [-1, 1]) {
-    world.box({ x: side * 13.2, z: 4.5, w: 1.2, h: 0.5, d: 14, material: lambert('#2a2630') });
-    world.box({ x: side * 14.3, z: 4.5, w: 1.0, h: 1.0, d: 14, material: lambert('#2a2630') });
+    world.box({ x: side * 13.2, z: 4.5, w: 1.2, h: 0.5, d: 14, material: fabric('#342c3a', 0.6) });
+    world.box({ x: side * 14.3, z: 4.5, w: 1.0, h: 1.0, d: 14, material: fabric('#342c3a', 0.6) });
     for (let i = 0; i < 8; i++) {
       for (const [sx, top] of [
         [13.2, 0.5],
@@ -550,23 +511,16 @@ function create(host: PlaceHost): Place {
     [6.6, -4.2, -0.5],
     [-1.6, 2.5, 0.2],
   ] as const) {
-    world.box({ x: cx, z: cz, w: 1.2, h: 0.5, d: 1.2, material: lambert('#2a2a30') });
-    const body = world.box({
-      x: cx,
-      y: 0.6,
-      z: cz,
-      w: 0.9,
-      h: 1.0,
-      d: 1.4,
-      material: lambert('#3a3a44'),
-    });
-    body.rotation.y = turn;
+    world.box({ x: cx, z: cz, w: 1.2, h: 0.5, d: 1.2, material: lambert('#000') }).visible = false;
+    world.box({ x: cx, y: 0.6, z: cz, w: 0.9, h: 1.0, d: 1.4, material: lambert('#000') }).visible =
+      false;
+    studioCamera(scene, cx, cz, turn);
     const tally = glowSprite('#ff3020', 0.5);
     tally.position.set(cx, 1.75, cz);
     scene.add(tally);
   }
-  world.box({ x: 4.5, z: 6, w: 2.2, h: 1.8, d: 0.4, material: lambert('#1a1a20') });
-  world.box({ x: -8.4, z: 8.5, w: 1.4, h: 0.8, d: 0.7, material: lambert('#4a3a2a') });
+  world.box({ x: 4.5, z: 6, w: 2.2, h: 1.8, d: 0.4, material: plankWall(0x8a8098) });
+  world.box({ x: -8.4, z: 8.5, w: 1.4, h: 0.8, d: 0.7, material: furnitureWood(0x806050) });
   world.box({
     x: -8.4,
     y: 0.8,
@@ -635,7 +589,7 @@ function create(host: PlaceHost): Place {
   scene.add(onAir);
 
   // the radio that can pull her away
-  world.box({ x: RADIO.x, z: RADIO.z, w: 0.8, h: 0.8, d: 0.8, material: lambert('#4a3a2a') });
+  world.box({ x: RADIO.x, z: RADIO.z, w: 0.8, h: 0.8, d: 0.8, material: crate() });
   world.box({
     x: RADIO.x,
     y: 0.8,
@@ -696,14 +650,14 @@ function create(host: PlaceHost): Place {
     { name: 'POWER', done: () => panel === 2 },
     { name: 'CODE', done: () => dish },
   ];
-  const promptLayer = createLayer(64, 56);
+  const promptLayer = createLayer(64, 62);
   const promptTexture = new THREE.CanvasTexture(promptLayer.canvas);
   promptTexture.magFilter = THREE.NearestFilter;
   promptTexture.minFilter = THREE.NearestFilter;
   promptTexture.colorSpace = THREE.SRGBColorSpace;
   const prompter = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.0, 1.75),
-    new THREE.MeshBasicMaterial({ map: promptTexture }),
+    new THREE.PlaneGeometry(1.86, 1.8),
+    new THREE.MeshBasicMaterial({ map: promptTexture, color: 0xb0b0b0 }),
   );
   prompter.position.set(-3.8, 1.9, 12.72);
   scene.add(prompter);
@@ -720,11 +674,11 @@ function create(host: PlaceHost): Place {
 
   function drawPrompter(): void {
     const g = promptLayer.g;
-    rect(g, 0, 0, 64, 56, '#08141a');
+    rect(g, 0, 0, 64, 62, '#08141a');
     rect(g, 0, 0, 64, 1, '#2a6a7a');
     text('TONIGHT', 32, 2, '#7ad8e8', { g, align: 'center' });
     rows.forEach((row, i) => {
-      const y = 11 + i * 7;
+      const y = 11 + i * 8.5;
       const done = row.done();
       rect(g, 4, y, 5, 5, done ? '#2a5a3a' : '#e8f2e8');
       text(row.name, 13, y, done ? '#4a6a5a' : '#e8f2e8', { g });
@@ -1303,13 +1257,14 @@ function create(host: PlaceHost): Place {
     keyMesh.rotation.y = host.t * 0.03;
     if (host.t % 3 === 0) tickStatic();
     alarm.intensity = escape ? 40 + Math.sin(host.t * 0.15) * 25 : watching() ? 14 : 0;
-    keyLight.intensity = watching() && !escape ? 70 : 95;
+    keyLight.intensity = watching() && !escape ? 20 : 30;
+    setSpot.intensity = watching() && !escape ? 30 : 46;
   }
 
   function drawOverlay(g: Ctx): void {
     const tension = mood === 'listening' ? 1 - timer / LISTEN_FRAMES : watching() ? 1 : 0;
     if (tension > 0) {
-      drect(g, 0, 0, W, H, '#3a0000', 0.08 + tension * 0.14);
+      wash(g, '#3a0000', 0.08 + tension * 0.18);
       if (mood === 'watching' && Math.random() < 0.08)
         staticRect(g, 0, Math.random() * H, W, 2, 0.4);
     }

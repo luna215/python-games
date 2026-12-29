@@ -618,7 +618,7 @@ export default function bossScene(): Scene {
   }
 
   function drawCrtOff(g: Ctx): void {
-    snap.g.drawImage(canvas, 0, 0);
+    snap.g.drawImage(canvas, 0, 0, W, H);
     rect(g, 0, 0, W, H, '#000000');
     const k = crtT;
     if (k < 22) {

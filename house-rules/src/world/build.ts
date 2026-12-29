@@ -2,6 +2,7 @@
 // walked into, and a few small parts every room shares.
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createLayer, rng, type Ctx } from '../core/engine';
 import { text } from '../core/font';
 import type { Aabb } from './physics';
@@ -16,7 +17,9 @@ export function makeTexture(
   draw(layer.g, w, h);
   const texture = new THREE.CanvasTexture(layer.canvas);
   texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
+  // Hard pixels up close; mipmaps so that distant detail does not crawl.
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.anisotropy = 8;
   texture.colorSpace = THREE.SRGBColorSpace;
   if (repeat) {
     texture.wrapS = THREE.RepeatWrapping;
@@ -124,6 +127,61 @@ export interface BoxSpec {
   solid?: boolean;
   /** Does it hide the player from whatever is hunting them? Default: solid boxes taller than 1.2. */
   hides?: boolean;
+  /** Round the edges by this radius. */
+  bevel?: number;
+  /** Darken the floor around it. Default: yes, for things standing on the floor. */
+  shadow?: boolean;
+}
+
+/** Stretch a box's texture to real size, for materials that say how big one tile is. */
+function tileUVs(
+  geometry: THREE.BoxGeometry,
+  spec: BoxSpec,
+  tile: readonly [number, number],
+): void {
+  const { w, h, d } = spec;
+  // BoxGeometry lists its faces as +x, -x, +y, -y, +z, -z, four corners each.
+  const faces = [
+    [d, h],
+    [d, h],
+    [w, d],
+    [w, d],
+    [w, h],
+    [w, h],
+  ] as const;
+  const uv = geometry.getAttribute('uv');
+  faces.forEach(([u, v], face) => {
+    for (let i = face * 4; i < face * 4 + 4; i++)
+      uv.setXY(i, (uv.getX(i) * u) / tile[0], (uv.getY(i) * v) / tile[1]);
+  });
+}
+
+let blobMap: THREE.CanvasTexture | null = null;
+
+/** A soft dark patch, for where something meets the floor. */
+export function contactShadow(w: number, d: number, strength = 0.6): THREE.Mesh {
+  blobMap ??= makeTexture(64, 64, (g) => {
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = 'rgba(0,0,0,0.13)';
+      g.beginPath();
+      g.roundRect(i, i, 64 - i * 2, 64 - i * 2, 18);
+      g.fill();
+    }
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w + 0.45, d + 0.45),
+    new THREE.MeshBasicMaterial({
+      map: blobMap,
+      transparent: true,
+      opacity: strength,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.012;
+  return mesh;
 }
 
 export class World {
@@ -140,9 +198,24 @@ export class World {
   box(spec: BoxSpec): THREE.Mesh {
     const { x, z, w, h, d, material, solid = true } = spec;
     const y = spec.y ?? 0;
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const tile = Array.isArray(material)
+      ? undefined
+      : (material.userData['tile'] as readonly [number, number] | undefined);
+    let geometry: THREE.BoxGeometry;
+    if (spec.bevel) geometry = new RoundedBoxGeometry(w, h, d, 2, spec.bevel);
+    else {
+      geometry = new THREE.BoxGeometry(w, h, d);
+      if (tile) tileUVs(geometry, spec, tile);
+    }
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y + h / 2, z);
     this.scene.add(mesh);
+    if ((spec.shadow ?? (solid && y === 0 && h > 0.3)) && Math.max(w, d) < 8) {
+      const blob = contactShadow(w, d);
+      blob.position.x = x;
+      blob.position.z = z;
+      this.scene.add(blob);
+    }
     if (solid) {
       this.boxes.push({
         x0: x - w / 2,
