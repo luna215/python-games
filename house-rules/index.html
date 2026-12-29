@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>House Rules</title>
+    <meta
+      name="claude:search"
+      content="A first-person pixel-art horror game in a retro CRT TV frame. Luna is pulled through her television into Channel Zero and has to explore eerie channels to find the things she needs to get home: a cooking-show studio where a woman with spatula hands stops humming and turns to watch, and an abandoned gymnasium with one basketball in the middle. Walk, look and jump with the keyboard and mouse or on-screen touch controls. Synthesized audio, a boss fight."
+    />
+    <meta
+      name="description"
+      content="Something is on channel zero. A first-person pixel-art horror game about getting home."
+    />
+    <meta name="theme-color" content="#07060d" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="wrap">
+      <canvas id="screen" width="480" height="270" aria-label="House Rules game screen"></canvas>
+      <div id="crt" aria-hidden="true"></div>
+    </div>
+    <div id="look" hidden></div>
+    <div id="touch" hidden>
+      <div class="pad">
+        <div id="stick"><div id="knob"></div></div>
+        <button type="button" data-k="left" aria-label="Left">&#9664;</button>
+        <button type="button" data-k="right" aria-label="Right">&#9654;</button>
+      </div>
+      <div class="pad">
+        <button type="button" data-k="pause" class="small" aria-label="Pause">II</button>
+        <button type="button" data-k="act" aria-label="Action">E</button>
+        <button type="button" data-k="jump" class="big" aria-label="Jump">&#9650;</button>
+      </div>
+    </div>
+    <div id="rotate">
+      <p>Turn your phone sideways<br /><small>House Rules plays in landscape</small></p>
+    </div>
+    <noscript><p>House Rules needs JavaScript turned on.</p></noscript>
+  </body>
+</html>
