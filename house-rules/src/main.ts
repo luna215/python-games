@@ -54,6 +54,10 @@ register('world', worldScene);
 register('boss', boss);
 
 input.onAny(() => unlock());
+for (const type of ['pointerdown', 'touchend', 'click', 'keydown'] as const) {
+  addEventListener(type, () => unlock(), { capture: true });
+}
+unlock();
 
 const SCENE_NAMES: readonly SceneName[] = ['title', 'intro', 'room', 'world', 'boss'];
 
